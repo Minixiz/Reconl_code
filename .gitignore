@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+ecosmog/bin/*.o
+ecosmog/bin/*.mod
+ecosmog/bin/ramses3d
+ecosmog/bin/build.log
+ecosmog/bin/make.log
+examples/zeldovich/data/
+examples/zeldovich/output_*/
+examples/zeldovich/*.out
+examples/zeldovich/*.err

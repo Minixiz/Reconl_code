@@ -1,0 +1,145 @@
+RAMSES version 3.10
+
+Copyright Romain Teyssier and CEA from 1997 to 2007
+
+Copyright Romain Teyssier and the University of Zurich from 2008 to 2013
+
+romain.teyssier@gmail.com
+
+This software is  an open source computer program whose  purpose is to
+perform  simulations of  self-gravitating  fluids  with Adaptive  Mesh
+Refinement on massively parallel computers. It is based on the Fortran
+90 language and the MPI communication library.
+
+When using the RAMSES code, please cite the following paper for proper
+credit:
+
+Teyssier, R., "Cosmological hydrodynamics with adaptive mesh refinement. 
+A new high resolution code called RAMSES", 2002, A&A, 385, 337
+
+The code is available for download and documentation in
+https://bitbucket.org/rteyssie/ramses
+
+You can quickly test your installation by executing:
+$ cd bin
+$ make
+$ cd ..
+$ bin/ramses1d namelist/tube1d.nml
+
+===========================
+Added features for ECOSMOG:
+===========================
+
+---------------
+version history
+---------------
+
+-------------
+update on 22/12/2014
+
+A bug found (by Jianhua) in the last loop of subroutine tsc_cell. The 
+loop should be from ind=1 to ind=threetondim, but in the previous 
+versions it was from ind=1 to ind=twotondim.
+
+The bug only affects hydro simulations, which we have not carried out
+so far. It is now fixed.
+
+
+-------------
+v4 (update on 18/09/2014)
+
+A bug found in the following segment of subroutine amr_step:
+
+  if(levelmin.lt.nlevelmax .and..not. static)then
+     if(extradof) then
+        if(ilevel.eq.levelmin .and. aexp.le.2.0) then
+           do icell=1,ncoarse+twotondim*ngridmax
+              sf(icell) = 0.0d0
+           end do
+        end if
+     end if
+     ...
+  end if
+
+If one wants to do simulations with no refinements by setting levelmax equal
+to levelmin in the namelist, then the first if statement means that initial
+guess will not be set properly, leading to non-convergence of the scalar field
+solver. This should not affect simulations with refinements.
+
+Search "18-09-2014" in amr_step.f90 to see how the bug is fixed.
+
+
+-------------
+v3: changed the convergence criterion on the domain level. In the first
+    high-resolution simulations (e.g., B=200Mpc/h and Np=512^3) with v2
+    I found that, for the domain level, although the residual becomes
+    smaller than the truncation error after the first V-cycle, and the
+    residual becomes smaller than 1e-6 after the first V-cycel, further
+    V-cycles keep increase both the residual and the truncation error,
+    so that the residual blows up after ~20 V-cycles. To cure this, in
+    v3 the domain level is deemed to have converged if the residual is
+    smaller than 1e-6 and smaller than the truncation error.
+
+-------------
+
+This version supports different variants of quartic Galileon simulation, 
+for which one needs to set corresponding values for the three variables
+extradof, extradof2 and extradof3 in namelist/cosmo.nml (default values
+for these are all .false.) using the following rule:
+
+MODEL      extradof       extradof2       extradof3
+
+LCDM        false           false           false
+QCDM        false           true            false
+LINE        false           true            true
+FULL        true            true            false
+
+For definitions of the different models see arXiv:1308.3491.
+
+-------------
+
+This version supports different density/force assignment schemes:
+
+For TSC interpolation add option -DTSC in bin/Makefile;
+
+For CIC interpolation remove this.
+
+This can cause slight differences in the simulation results. Note that
+default RAMSES v3.10 uses CIC, but TSC makes density field smoother and
+can be helpful in solving the nonlinear extradof equation. TSC is used 
+in default ECOSMOG.
+
+-------------
+
+This version also supports different schemes to interpolate potential 
+(phi) and the scalar field (sf):
+
+For old interpolation add option -DOLDINTERP in bin/Makefile;
+
+For new interpolation remove this.
+
+This can cause slight differences in the simulation results. Note that
+default RAMSES v3.10 uses a new interpolation scheme, while v3.07 and 
+earlier versions use the old interpolation scheme. The old scheme uses
+only the parent cell information to compute the son-cell potential and
+scalar field, while the new scheme uses info from neighbouring parent 
+cells as well. Default ECOSMOG code uses the old scheme, which requires
+less memory.
+
+Note also that only old-scheme interpolation can be used for ps. For the
+interpolation of psa, psb and psc, one simply uses their parent-cell 
+values (this does not matter as psa, psb, psc are only used when their 
+values are actually computed by subroutine cmp_psx_fine_extradof, and
+the interpolated values are never used anyway.)
+
+-------------
+
+In this version, the initialisation of arrays related to the Galileon 
+field is done in multigrid_fine_commons_extradof.f90; as a result, care
+must be taken in the subroutine make_initial_extradof in phi_fine_cg.f90,
+and f(:,3) should not be reset to zero because otherwise the information
+about masks will be lost.
+
+-------------
+
+BEAR IN MIND: this version has NOT been checked for hydro simulations.
